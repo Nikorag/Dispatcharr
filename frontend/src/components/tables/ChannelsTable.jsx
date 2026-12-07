@@ -39,7 +39,9 @@ import {
   SquareMinus,
   SquarePen,
   Tv2,
+  X as XIcon,
 } from 'lucide-react';
+import { useMediaQuery } from '@mantine/hooks';
 import {
   listOverriddenFields,
   requeryChannels,
@@ -130,6 +132,11 @@ const flexibleColumns = [
   },
 ];
 
+// Columns shown on phones; EPG, group, selection and expand are reachable
+// from the channel edit form instead of cramming them into a narrow row.
+const MOBILE_COLUMN_IDS = ['expand', 'enabled', 'channel_number', 'name', 'logo', 'actions'];
+const MOBILE_PAIRED_IDS = ['channel_number', 'name'];
+
 const defaultColumnSizing = Object.fromEntries(
   flexibleColumns.map(({ id, size }) => [id, size])
 );
@@ -183,6 +190,9 @@ const ChannelRowActions = React.memo(
     const [menuOpened, setMenuOpened] = useState(false);
 
     const authUser = useAuthStore((s) => s.user);
+    // On phones the row only has room for Preview + a menu; Edit/Delete move
+    // into the menu so nothing is pushed off the edge of the screen.
+    const compact = useMediaQuery('(max-width: 48em)');
 
     const onEdit = useCallback(() => {
       // Use the ID directly to avoid issues with filtered tables
@@ -213,6 +223,7 @@ const ChannelRowActions = React.memo(
     return (
       <Box style={{ width: '100%', justifyContent: 'left' }}>
         <Center>
+          {!compact && (
           <ActionIcon
             aria-label="Edit channel"
             size={iconSize}
@@ -223,7 +234,9 @@ const ChannelRowActions = React.memo(
           >
             <SquarePen size="18" />
           </ActionIcon>
+          )}
 
+          {!compact && (
           <ActionIcon
             aria-label="Delete channel"
             size={iconSize}
@@ -234,6 +247,7 @@ const ChannelRowActions = React.memo(
           >
             <SquareMinus size="18" />
           </ActionIcon>
+          )}
 
           <ActionIcon
             aria-label="Preview channel"
@@ -254,6 +268,25 @@ const ChannelRowActions = React.memo(
               </MenuTarget>
 
               <MenuDropdown>
+                {compact && (
+                  <>
+                    <MenuItem
+                      onClick={onEdit}
+                      disabled={authUser.user_level != USER_LEVELS.ADMIN}
+                      leftSection={<SquarePen size="14" />}
+                    >
+                      <Text size="xs">Edit</Text>
+                    </MenuItem>
+                    <MenuItem
+                      color="red"
+                      onClick={onDelete}
+                      disabled={authUser.user_level != USER_LEVELS.ADMIN}
+                      leftSection={<SquareMinus size="14" />}
+                    >
+                      <Text size="xs">Delete</Text>
+                    </MenuItem>
+                  </>
+                )}
                 <MenuItem leftSection={<Copy size="14" />}>
                   <UnstyledButton
                     size="xs"
@@ -466,6 +499,10 @@ const ChannelsTable = ({ onReady }) => {
   const lastFetchParamsRef = useRef(null); // Track last fetch params to prevent duplicate requests
   const fetchInProgressRef = useRef(false); // Track if a fetch is currently in progress
   const tableScrollRef = useRef(null);
+  const isMobile = useMediaQuery('(max-width: 48em)', false, {
+    getInitialValueInEffect: false,
+  });
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
 
   // Drag-and-drop sensors
   const sensors = useSensors(
@@ -1154,6 +1191,24 @@ const ChannelsTable = ({ onReady }) => {
     [selectedProfileId, channelGroups, theme, tvgsById, epgs, editChannel]
   );
 
+  const visibleColumns = useMemo(
+    () =>
+      isMobile
+        ? columns
+            .filter((c) => MOBILE_COLUMN_IDS.includes(c.id))
+            .map((c) => {
+              const next = { ...c, enableResizing: false };
+              if (c.id === 'actions') next.size = 84;
+              if (c.id === 'logo') {
+                next.size = 56;
+                next.minSize = 40;
+              }
+              return next;
+            })
+        : columns,
+    [columns, isMobile]
+  );
+
   const renderHeaderCell = (header) => {
     let sortingIcon = ArrowUpDown;
     if (sorting[0]?.id == header.id) {
@@ -1222,6 +1277,72 @@ const ChannelsTable = ({ onReady }) => {
         );
 
       case 'name':
+        if (isMobile) {
+          const hasQuery = !!filters.name;
+          if (mobileSearchOpen || hasQuery) {
+            return (
+              <TextInput
+                name="name"
+                placeholder="Search"
+                value={filters.name || ''}
+                autoFocus={mobileSearchOpen && !hasQuery}
+                onClick={(e) => e.stopPropagation()}
+                onChange={handleFilterChange}
+                size="sm"
+                variant="unstyled"
+                className="table-input-header"
+                leftSection={<Search size={16} opacity={0.6} />}
+                style={{ width: '100%' }}
+                rightSectionPointerEvents="auto"
+                rightSection={
+                  <ActionIcon
+                    variant="transparent"
+                    color="gray"
+                    aria-label="Clear search"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setFilters((prev) => ({ ...prev, name: '' }));
+                      setMobileSearchOpen(false);
+                    }}
+                  >
+                    <XIcon size={16} />
+                  </ActionIcon>
+                }
+              />
+            );
+          }
+          return (
+            <Flex align="center" justify="space-between" style={{ width: '100%' }}>
+              <Text size="sm" fw={500}>
+                Name
+              </Text>
+              <Group gap={4} wrap="nowrap">
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label="Search channels"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMobileSearchOpen(true);
+                  }}
+                >
+                  <Search size={18} />
+                </ActionIcon>
+                <ActionIcon
+                  variant="subtle"
+                  color="gray"
+                  aria-label="Sort by name"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSortingChange('name');
+                  }}
+                >
+                  {React.createElement(sortingIcon, { size: 16 })}
+                </ActionIcon>
+              </Group>
+            </Flex>
+          );
+        }
         return (
           <TextInput
             name="name"
@@ -1282,7 +1403,7 @@ const ChannelsTable = ({ onReady }) => {
 
   const table = useTable({
     data,
-    columns,
+    columns: visibleColumns,
     allRowIds,
     pageCount,
     filters,
@@ -1290,7 +1411,9 @@ const ChannelsTable = ({ onReady }) => {
     sorting,
     columnSizing,
     setColumnSizing,
-    pairedColumnSizing: flexibleColumns,
+    pairedColumnSizing: isMobile
+      ? flexibleColumns.filter((c) => MOBILE_PAIRED_IDS.includes(c.id))
+      : flexibleColumns,
     tableId: 'channels-table',
     onResetColumnSizing: resetColumnSizing,
     fillHeight: true,

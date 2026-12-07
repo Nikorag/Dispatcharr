@@ -2,6 +2,7 @@ import React, { useCallback, useRef } from 'react';
 import ChannelsTable from '../components/tables/ChannelsTable';
 import StreamsTable from '../components/tables/StreamsTable';
 import { Box } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import { Allotment } from 'allotment';
 import { USER_LEVELS } from '../constants';
 import useAuthStore from '../store/auth';
@@ -62,6 +63,8 @@ const PageContent = () => {
     setAllotmentSizes(sizes);
   };
 
+  const isMobile = useMediaQuery('(max-width: 48em)');
+
   if (!authUser.id) return <></>;
 
   if (authUser.user_level <= USER_LEVELS.STANDARD) {
@@ -69,6 +72,26 @@ const PageContent = () => {
     return (
       <Box style={{ padding: 10 }}>
         <ChannelsTable onReady={handleChannelsReady} />
+      </Box>
+    );
+  }
+
+  if (isMobile) {
+    // Phones: stack the tables vertically in a single scrolling column instead
+    // of squeezing them side by side. Each table keeps its own internal scroll.
+    return (
+      <Box
+        className="channels-mobile-stack"
+        style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+      >
+        <Box p={4}>
+          <ChannelsTable onReady={handleChannelsReady} />
+        </Box>
+        <Box p={4} style={{ overflowX: 'auto' }}>
+          <Box miw={'625px'}>
+            <StreamsTable onReady={handleStreamsReady} />
+          </Box>
+        </Box>
       </Box>
     );
   }

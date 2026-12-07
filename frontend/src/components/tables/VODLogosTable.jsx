@@ -22,6 +22,7 @@ import {
 import { ExternalLink, Trash, SquareMinus } from 'lucide-react';
 import useVODLogosStore from '../../store/vodLogos';
 import useBrowserStorage from '../../hooks/useBrowserStorage';
+import useMobileColumns from '../../hooks/useMobileColumns';
 import { CustomTable, useTable } from './CustomTable';
 import ConfirmationDialog from '../ConfirmationDialog';
 import { showNotification } from '../../utils/notificationUtils.js';
@@ -400,9 +401,14 @@ export default function VODLogosTable() {
     );
   };
 
+  const { columns: tableColumns, isMobile } = useMobileColumns(columns, {
+    hide: ['usage', 'url'],
+    overrides: { name: { size: 100, grow: true, minSize: 0 } },
+  });
+
   const table = useTable({
     data: logos,
-    columns,
+    columns: tableColumns,
     manualPagination: true,
     pageCount: pageCount,
     allRowIds: logos.map((logo) => logo.id),
@@ -439,7 +445,7 @@ export default function VODLogosTable() {
         justifyContent: 'center',
         padding: '0px',
         minHeight: 'calc(100vh - 200px)',
-        minWidth: '900px',
+        minWidth: isMobile ? 0 : '900px',
       }}
     >
       <Stack gap="md" style={{ maxWidth: '1200px', width: '100%' }}>
@@ -456,6 +462,8 @@ export default function VODLogosTable() {
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
+                flexWrap: isMobile ? 'wrap' : 'nowrap',
+                gap: isMobile ? 8 : undefined,
               padding: '16px',
               borderBottom: '1px solid #3f3f46',
             }}

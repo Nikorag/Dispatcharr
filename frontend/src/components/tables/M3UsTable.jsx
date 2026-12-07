@@ -5,6 +5,7 @@ import {
   useState,
   useCallback,
 } from 'react';
+import useMobileColumns from '../../hooks/useMobileColumns';
 import usePlaylistsStore from '../../store/playlists';
 import M3UForm from '../forms/M3U';
 import ServerGroupsManagerModal from '../ServerGroupsManagerModal';
@@ -677,8 +678,13 @@ const M3UTable = () => {
     );
   };
 
+  const { columns: tableColumns } = useMobileColumns(columns, {
+    hide: ['account_type', 'server_url', 'last_message', 'max_streams', 'earliest_expiration', 'updated_at'],
+    overrides: { actions: { size: 124 }, name: { size: 100, grow: true, minSize: 0 } },
+  });
+
   const table = useTable({
-    columns,
+    columns: tableColumns,
     // Sort data before passing to table: active first, then by name
     data: filteredData,
     allRowIds: filteredData.map((playlist) => playlist.id),

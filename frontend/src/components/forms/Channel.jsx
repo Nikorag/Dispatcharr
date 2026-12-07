@@ -133,6 +133,9 @@ const ChannelForm = ({ channel: channelProp = null, isOpen, onClose }) => {
   const [channelStreams, setChannelStreams] = useState([]);
   const [channelGroupModelOpen, setChannelGroupModalOpen] = useState(false);
   const [epgPopoverOpened, setEpgPopoverOpened] = useState(false);
+  const isTouchDevice =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(pointer: coarse)').matches;
   const [logoPopoverOpened, setLogoPopoverOpened] = useState(false);
   const [selectedEPG, setSelectedEPG] = useState('');
   const [tvgFilter, setTvgFilter] = useState('');
@@ -1027,6 +1030,10 @@ const ChannelForm = ({ channel: channelProp = null, isOpen, onClose }) => {
                 opened={epgPopoverOpened}
                 onChange={setEpgPopoverOpened}
                 withArrow
+                // Keep the picker open while the user works with the nested
+                // Source select / filter on touch devices; it is dismissed via
+                // selecting an entry or the Close button.
+                closeOnClickOutside={!isTouchDevice}
               >
                 <PopoverTarget>
                   <TextInput
@@ -1116,10 +1123,26 @@ const ChannelForm = ({ channel: channelProp = null, isOpen, onClose }) => {
                   />
                 </PopoverTarget>
 
-                <PopoverDropdown onMouseDown={(e) => e.stopPropagation()}>
+                <PopoverDropdown
+                  onMouseDown={(e) => e.stopPropagation()}
+                  style={{ maxWidth: 'calc(100vw - 24px)' }}
+                >
+                  <Group justify="space-between" mb={4} wrap="nowrap">
+                    <Text size="xs" fw={500}>
+                      Select EPG data
+                    </Text>
+                    <Button
+                      size="compact-xs"
+                      variant="subtle"
+                      onClick={() => setEpgPopoverOpened(false)}
+                    >
+                      Close
+                    </Button>
+                  </Group>
                   <Group>
                     <Select
                       label="Source"
+                      comboboxProps={{ withinPortal: false }}
                       value={selectedEPG}
                       onChange={setSelectedEPG}
                       data={Object.values(epgs)
@@ -1143,7 +1166,7 @@ const ChannelForm = ({ channel: channelProp = null, isOpen, onClose }) => {
                       }
                       mb="xs"
                       size="xs"
-                      autoFocus
+                      autoFocus={!isTouchDevice}
                     />
                   </Group>
 

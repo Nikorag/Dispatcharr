@@ -228,7 +228,7 @@ const BackButton = ({ label, collapsed, onClick }) => (
 
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 
-const Sidebar = ({ collapsed, toggleDrawer, drawerWidth, miniDrawerWidth }) => {
+const Sidebar = ({ collapsed, toggleDrawer, drawerWidth, miniDrawerWidth, isMobile, onNavigate }) => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -290,6 +290,12 @@ const Sidebar = ({ collapsed, toggleDrawer, drawerWidth, miniDrawerWidth }) => {
   const { push: pushPanel } = nav;
 
   // Which panel (if any) the current route should force open right now.
+  // Close the mobile drawer after any route/hash change.
+  useEffect(() => {
+    onNavigate?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.hash]);
+
   const forceOpenType = PANEL_OPEN_ROUTES.find((r) => r.test(location.pathname))?.type ?? null;
   // Whether the current route still belongs to a panel's scope at all -
   // false only once the location has left every panel-owning route entirely.
@@ -462,7 +468,8 @@ const Sidebar = ({ collapsed, toggleDrawer, drawerWidth, miniDrawerWidth }) => {
       style={{
         backgroundColor: '#1A1A1E',
         borderRight: '1px solid #2A2A2E',
-        minHeight: '100vh',
+        minHeight: isMobile ? '100dvh' : '100vh',
+        zIndex: isMobile ? 300 : undefined,
         display: 'flex',
         flexDirection: 'column',
       }}

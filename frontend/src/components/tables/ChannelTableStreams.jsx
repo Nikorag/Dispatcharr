@@ -136,7 +136,7 @@ const DraggableRow = React.memo(
       >
         {row.getVisibleCells().map((cell) => (
           <Box
-            className="td"
+            className={`td${cell.column.columnDef.size ? '' : ' td-flexible'}`}
             key={cell.id}
             style={{
               flex: cell.column.columnDef.size ? '0 0 auto' : '1 1 0',

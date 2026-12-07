@@ -109,10 +109,19 @@ const MemoizedTableRow = React.memo(
       prev.index === next.index &&
       prev.isExpanded === next.isExpanded &&
       prev.isSelected === next.isSelected &&
-      prev.enableDragDrop === next.enableDragDrop
+      prev.enableDragDrop === next.enableDragDrop &&
+      // Re-render when the visible column set changes (e.g. responsive
+      // column hiding) even though the row data itself is unchanged.
+      visibleColumnKey(prev.row) === visibleColumnKey(next.row)
     );
   }
 );
+
+const visibleColumnKey = (row) =>
+  row
+    .getVisibleCells()
+    .map((cell) => cell.column.id)
+    .join('|');
 
 const CustomTableBody = ({
   getRowModel,

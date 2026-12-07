@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import useMobileColumns from '../hooks/useMobileColumns';
 import { Link } from 'react-router-dom';
 import {
   Alert,
@@ -106,8 +107,13 @@ const LogFilesPage = () => {
     }
   };
 
+  const { columns: tableColumns } = useMobileColumns(columns, {
+    hide: ['size', 'modified'],
+    overrides: { name: { size: 100, grow: true, minSize: 0 }, actions: { size: 100 } },
+  });
+
   const table = useTable({
-    columns,
+    columns: tableColumns,
     data: files,
     allRowIds,
     bodyCellRenderFns: { actions: renderBodyCell },

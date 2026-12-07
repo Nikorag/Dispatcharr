@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import LogoForm from '../forms/Logo';
 import useLogosStore from '../../store/logos';
 import useBrowserStorage from '../../hooks/useBrowserStorage';
+import useMobileColumns from '../../hooks/useMobileColumns';
 import {
   ExternalLink,
   SquareMinus,
@@ -556,8 +557,13 @@ const LogosTable = () => {
     }));
   };
 
+  const { columns: tableColumns, isMobile } = useMobileColumns(columns, {
+    hide: ['channel_count', 'url'],
+    overrides: { name: { size: 100, grow: true, minSize: 0 } },
+  });
+
   const table = useTable({
-    columns,
+    columns: tableColumns,
     data: paginatedData,
     allRowIds: paginatedData.map((logo) => logo.id),
     enablePagination: false, // Disable internal pagination since we're handling it manually
@@ -590,7 +596,7 @@ const LogosTable = () => {
           justifyContent: 'center',
           padding: '0px',
           minHeight: 'calc(100vh - 200px)',
-          minWidth: '900px',
+          minWidth: isMobile ? 0 : '900px',
         }}
       >
         <Stack gap="md" style={{ maxWidth: '1200px', width: '100%' }}>
@@ -607,6 +613,8 @@ const LogosTable = () => {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
+                flexWrap: isMobile ? 'wrap' : 'nowrap',
+                gap: isMobile ? 8 : undefined,
                 padding: '16px',
                 borderBottom: '1px solid #3f3f46',
               }}

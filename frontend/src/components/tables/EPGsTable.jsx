@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import useMobileColumns from '../../hooks/useMobileColumns';
 import useEPGsStore from '../../store/epgs';
 import EPGForm from '../forms/EPG';
 import DummyEPGForm from '../forms/DummyEPG';
@@ -509,8 +510,13 @@ const EPGsTable = () => {
     );
   };
 
+  const { columns: tableColumns } = useMobileColumns(columns, {
+    hide: ['source_type', 'url', 'last_message', 'updated_at'],
+    overrides: { actions: { size: 124 }, name: { size: 100, grow: true, minSize: 0 } },
+  });
+
   const table = useTable({
-    columns,
+    columns: tableColumns,
     data: filteredData,
     allRowIds: filteredData.map((epg) => epg.id),
     enablePagination: false,

@@ -156,3 +156,148 @@ html.plugin-page-scrollbar-gutter body[data-scroll-locked] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ───────────────────────── Mobile / touch responsiveness ─────────────────────────
+   Everything below is scoped to small viewports or coarse pointers so the
+   desktop layout is unchanged. */
+
+.mobile-nav-toggle {
+  position: fixed !important;
+  top: 8px;
+  left: 8px;
+  z-index: 150; /* below modals (200) so it never covers a dialog header */
+  border: 1px solid #2a2a2e;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.mobile-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 299;
+}
+
+@media (max-width: 48em) {
+  /* Leave room for the floating nav button at the top of each page. */
+  .app-content {
+    padding-top: 56px !important;
+    /* Contain page-internal z-indexes (e.g. the Guide's sticky columns) so
+       they can never stack above the nav button or drawer. */
+    isolation: isolate;
+  }
+
+  /* Modals and drawers always fit inside the viewport and scroll internally. */
+  .mantine-Modal-inner,
+  .mantine-Drawer-inner {
+    padding-inline: 8px !important;
+    padding-block: 8px !important;
+  }
+  .mantine-Modal-content {
+    --modal-size: 100% !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: calc(100dvh - 16px) !important;
+  }
+  .mantine-Modal-body {
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .mantine-Drawer-content {
+    max-width: 100vw !important;
+  }
+  .mantine-Popover-dropdown,
+  .mantine-Select-dropdown,
+  .mantine-MultiSelect-dropdown {
+    max-width: calc(100vw - 16px) !important;
+  }
+
+  /* Expanded stream list inside a channel row: let the name cell shrink and
+     clip so trailing controls (delete, etc.) stay inside the panel. */
+  .channel-streams-container {
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 16px 8px 8px !important;
+    overflow: hidden;
+  }
+  .channel-streams-container .td-flexible {
+    overflow: hidden;
+  }
+  .channel-streams-container .td:not(.td-flexible) {
+    flex-shrink: 0;
+  }
+
+  /* Stacked Channels/Streams tables get a usable fixed height each. */
+  .channels-mobile-stack > div {
+    min-width: 0;
+  }
+
+  /* Multi-column form rows wrap instead of overflowing. */
+  .mantine-Modal-body .mantine-Flex-root,
+  .mantine-Modal-body .mantine-Group-root {
+    flex-wrap: wrap;
+  }
+  .mantine-Modal-body .mantine-Flex-root > *,
+  .mantine-Modal-body .mantine-Group-root > .mantine-Stack-root {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .mantine-Modal-body .mantine-Divider-root[data-orientation='vertical'] {
+    display: none;
+  }
+  /* Multi-column form layouts (columns separated by a vertical divider)
+     collapse into a single full-width column. */
+  .mantine-Modal-body
+    :is(.mantine-Group-root, .mantine-Flex-root):has(
+      > .mantine-Divider-root[data-orientation='vertical']
+    ) {
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+  }
+  .mantine-Modal-body
+    :is(.mantine-Group-root, .mantine-Flex-root):has(
+      > .mantine-Divider-root[data-orientation='vertical']
+    )
+    > * {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  /* Keep the long field descriptions compact on small screens. */
+  .mantine-Modal-body .mantine-InputWrapper-description {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .mantine-Notifications-root {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px) !important;
+  }
+}
+
+/* Touch-friendly hit targets (phones/tablets only). */
+@media (pointer: coarse) {
+  .mantine-ActionIcon-root:not(.mantine-Checkbox-input) {
+    min-width: 34px;
+    min-height: 34px;
+  }
+  .mantine-Button-root {
+    min-height: 34px;
+  }
+  .mantine-Combobox-option,
+  .mantine-Select-option,
+  .mantine-MultiSelect-option {
+    padding-block: 10px;
+  }
+  .navlink {
+    min-height: 40px;
+  }
+  input,
+  select,
+  textarea {
+    /* Prevent iOS Safari zooming the page when a field is focused. */
+    font-size: max(16px, 1em);
+  }
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BrowserRouter as Router,
   Route,
@@ -28,7 +28,8 @@ import useBrowserStorage from './hooks/useBrowserStorage';
 import { useMediaQuery } from '@mantine/hooks';
 import FloatingVideo from './components/FloatingVideo';
 import { WebsocketProvider } from './WebSocket';
-import { Box, AppShell, MantineProvider } from '@mantine/core';
+import { Box, AppShell, MantineProvider, ActionIcon } from '@mantine/core';
+import { Menu as MenuIcon } from 'lucide-react';
 import '@mantine/core/styles.css'; // Ensure Mantine global styles load
 import '@mantine/notifications/styles.css';
 import '@mantine/dropzone/styles.css';
@@ -63,21 +64,26 @@ const App = () => {
   const initializeAuth = useAuthStore((s) => s.initializeAuth);
   const setSuperuserStatus = useAuthStore((s) => s.setSuperuserStatus);
 
+  const isMobileRef = useRef(false);
   const authCheckStarted = useRef(false);
   const superuserCheckStarted = useRef(false);
 
   const toggleDrawer = () => {
-    setOpen((prev) => !prev);
+    if (isMobileRef.current) {
+      setMobileNavOpen(false);
+    } else {
+      setOpen((prev) => !prev);
+    }
   };
 
-  // Collapse the sidebar automatically on phone-sized viewports so it
-  // doesn't eat up the limited screen width. Only fires on the transition
-  // into mobile width, not every render, so the user can still re-expand it
-  // manually afterward.
+  // On phones the sidebar becomes an overlay drawer (toggled by a floating
+  // menu button) instead of a permanent column, so the persisted desktop
+  // collapsed/expanded preference is left untouched.
   const isMobile = useMediaQuery('(max-width: 48em)');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  isMobileRef.current = isMobile;
   useEffect(() => {
-    if (isMobile && open) setOpen(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!isMobile) setMobileNavOpen(false);
   }, [isMobile]);
 
   // Check if a superuser exists on first load.
@@ -143,15 +149,44 @@ const App = () => {
                 height: 0,
               }}
               navbar={{
-                width: authReady ? (open ? drawerWidth : miniDrawerWidth) : 0,
+                width: authReady
+                  ? isMobile
+                    ? drawerWidth
+                    : open
+                      ? drawerWidth
+                      : miniDrawerWidth
+                  : 0,
+                breakpoint: 'sm',
+                collapsed: { mobile: !mobileNavOpen },
               }}
             >
               {authReady && (
                 <Sidebar
                   drawerWidth={drawerWidth}
                   miniDrawerWidth={miniDrawerWidth}
-                  collapsed={!open}
+                  collapsed={isMobile ? false : !open}
                   toggleDrawer={toggleDrawer}
+                  isMobile={isMobile}
+                  onNavigate={() => setMobileNavOpen(false)}
+                />
+              )}
+
+              {authReady && isMobile && !mobileNavOpen && (
+                <ActionIcon
+                  className="mobile-nav-toggle"
+                  variant="filled"
+                  color="dark"
+                  size={44}
+                  aria-label="Open navigation"
+                  onClick={() => setMobileNavOpen(true)}
+                >
+                  <MenuIcon size={22} />
+                </ActionIcon>
+              )}
+              {authReady && isMobile && mobileNavOpen && (
+                <div
+                  className="mobile-nav-backdrop"
+                  onClick={() => setMobileNavOpen(false)}
                 />
               )}
 
@@ -162,11 +197,11 @@ const App = () => {
                     flexDirection: 'column',
                     // transition: 'margin-left 0.3s',
                     backgroundColor: '#18181b',
-                    height: '100vh',
+                    height: '100dvh',
                     color: 'white',
                   }}
                 >
-                  <Box sx={{ p: 2, flex: 1, overflow: 'auto' }}>
+                  <Box className="app-content" sx={{ p: 2, flex: 1, overflow: 'auto' }}>
                     {isCheckingAuth ? (
                       <LoginLoadingCard />
                     ) : (

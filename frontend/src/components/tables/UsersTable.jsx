@@ -1,4 +1,5 @@
 import React, { useMemo, useCallback, useState } from 'react';
+import useMobileColumns from '../../hooks/useMobileColumns';
 import API from '../../api';
 import UserForm from '../forms/User';
 import useUsersStore from '../../store/users';
@@ -471,8 +472,13 @@ const UsersTable = () => {
 
   const renderHeaderCell = makeHeaderCellRenderer(sorting, onSortingChange);
 
+  const { columns: tableColumns, isMobile } = useMobileColumns(columns, {
+    hide: ['name', 'email', 'date_joined', 'last_login', 'custom_properties', 'channel_profiles'],
+    overrides: { actions: { size: 124 }, username: { size: 100, grow: true, minSize: 0 } },
+  });
+
   const table = useTable({
-    columns,
+    columns: tableColumns,
     data,
     allRowIds: data.map((user) => user.id),
     enablePagination: false,
@@ -545,7 +551,7 @@ const UsersTable = () => {
                 placeholder="Search users..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                w={250}
+                w={{ base: 150, sm: 250 }}
                 size="xs"
                 leftSection={<Search size={16} />}
                 rightSection={
@@ -590,7 +596,7 @@ const UsersTable = () => {
                   '0 0 var(--mantine-radius-md) var(--mantine-radius-md)',
               }}
             >
-              <div style={{ minWidth: '900px' }}>
+              <div style={{ minWidth: isMobile ? 0 : '900px' }}>
                 <LoadingOverlay visible={isLoading} />
                 {data.length === 0 && users.length > 0 ? (
                   <Text size="xl" c="dimmed" ta="center" py="xl">
